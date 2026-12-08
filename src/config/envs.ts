@@ -1,0 +1,41 @@
+import 'dotenv/config';
+import joi from 'joi';
+
+interface EnvVars {
+  PORT: number;
+  STRIPE_SECRET: string;
+  STRIPE_SUCCESS_URL: string;
+  STRIPE_CANCEL_URL: string;
+  STRIPE_ENDPOINTSECRET: string;
+  NATS_SERVERS: string;
+}
+
+//Validador de esquema
+const envsSchema = joi
+  .object<EnvVars>({
+    PORT: joi.number().integer().min(1).max(65535).required(),
+    STRIPE_SECRET: joi.string().required(),
+    STRIPE_SUCCESS_URL: joi.string().required(),
+    STRIPE_CANCEL_URL: joi.string().required(),
+    STRIPE_ENDPOINTSECRET: joi.string().required(),
+    NATS_SERVERS: joi.string().required(),
+  })
+  .unknown(true);
+
+const result = envsSchema.validate(process.env, { abortEarly: false });
+if (result.error) {
+  throw new Error(`Config validation error: ${result.error.message}`);
+}
+
+const envVars = result.value;
+
+export const envs = {
+  port: envVars.PORT,
+  stripeSecret: envVars.STRIPE_SECRET,
+  stripeSuccessUrl: envVars.STRIPE_SUCCESS_URL,
+  stripeCancelUrl: envVars.STRIPE_CANCEL_URL,
+  stripeEndpointSecret: envVars.STRIPE_ENDPOINTSECRET,
+  natsServers: envVars.NATS_SERVERS.split(',')
+    .map((server) => server.trim())
+    .filter((server) => server.length > 0),
+} as const;
